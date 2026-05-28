@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Converter - Chuyển Đổi CV Thành Form Công Ty</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .step {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.drag-over {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .file-selected {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            border-radius: 5px;
+            color: #2e7d32;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+            font-size: 1em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .add-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .add-button:hover {
+            background: #764ba2;
+        }
+
+        .item-group {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .remove-button {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .remove-button:hover {
+            background: #cc0000;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 150px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9ff;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #ff4444;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .success-message {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #4caf50;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 33%;
+            transition: width 0.3s;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .step-indicator-item {
+            text-align: center;
+            color: #999;
+            font-weight: 500;
+        }
+
+        .step-indicator-item.active {
+            color: #667eea;
+        }
+
+        .step-indicator-item.completed {
+            color: #4caf50;
+        }
+
+        .preview-text {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            color: #666;
+            line-height: 1.6;
+            margin: 20px 0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📄 CV Converter</h1>
+            <p>Chuyển đổi CV ứng viên thành Form CV Công Ty (Miễn Phí)</p>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step-indicator-item active" id="step1Indicator">
+                    <div>1️⃣</div>
+                    <div>Upload CV</div>
+                </div>
+                <div class="step-indicator-item" id="step2Indicator">
+                    <div>2️⃣</div>
+                    <div>Xem & Sửa</div>
+                </div>
+                <div class="step-indicator-item" id="step3Indicator">
+                    <div>3️⃣</div>
+                    <div>Xuất Word</div>
+                </div>
+            </div>
+
+            <!-- Error & Success Messages -->
+            <div class="error-message" id="errorMessage"></div>
+            <div class="success-message" id="successMessage"></div>
+
+            <!-- STEP 1: Upload -->
+            <div class="step active" id="step1">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">Drag & Drop CV tại đây</div>
+                    <div class="upload-subtext">hoặc Click để chọn file (PDF hoặc Word)</div>
+                    <input type="file" id="fileInput" accept=".pdf,.docx,.doc">
+                </div>
+                <div id="fileSelectedInfo" style="display: none;">
+                    <div class="file-selected">
+                        ✅ File đã chọn: <strong id="fileName"></strong>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="processCV()">
+                            🤖 Đọc CV Bằng AI
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetUpload()">Chọn File Khác</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: Edit Form -->
+            <div class="step" id="step2">
+                <h2 style="margin-bottom: 20px;">📝 Sửa Thông Tin CV</h2>
+                
+                <!-- Personal Info -->
+                <div class="section-title">👤 Thông Tin Cá Nhân</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Họ và Tên</label>
+                        <input type="text" id="fullName" placeholder="Nhập họ và tên">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="email" placeholder="Nhập email">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Số Điện Thoại</label>
+                        <input type="tel" id="phone" placeholder="Nhập số điện thoại">
+                    </div>
+                    <div class="form-group">
+                        <label>Địa Chỉ</label>
+                        <input type="text" id="address" placeholder="Nhập địa chỉ">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Quốc Tịch</label>
+                    <input type="text" id="nationality" placeholder="Nhập quốc tịch">
+                </div>
+
+                <!-- Executive Summary -->
+                <div class="section-title">📋 Tóm Tắt Kinh Nghiệm</div>
+                <div class="form-group">
+                    <label>Mô Tả Sơ Lược</label>
+                    <textarea id="summary" placeholder="Nhập tóm tắt kinh nghiệm và kỹ năng"></textarea>
+                </div>
+
+                <!-- Education -->
+                <div class="section-title">🎓 Học Vấn</div>
+                <div id="educationContainer"></div>
+                <button class="add-button" onclick="addEducation()">+ Thêm Học Vấn</button>
+
+                <!-- Skills -->
+                <div class="section-title">💡 Kỹ Năng Kỹ Thuật</div>
+                <div class="form-group">
+                    <label>Kỹ Năng (Cách nhau bởi dấu phẩy)</label>
+                    <textarea id="technicalSkills" placeholder="VD: JavaScript, React, Node.js"></textarea>
+                </div>
+
+                <!-- Experience -->
+                <div class="section-title">💼 Kinh Nghiệm Làm Việc</div>
+                <div id="experienceContainer"></div>
+                <button class="add-button" onclick="addExperience()">+ Thêm Kinh Nghiệm</button>
+
+                <!-- Buttons -->
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(1)">← Quay Lại</button>
+                    <button class="btn btn-primary" onclick="goToStep(3)">Tiếp Tục →</button>
+                </div>
+            </div>
+
+            <!-- STEP 3: Preview & Export -->
+            <div class="step" id="step3">
+                <h2 style="margin-bottom: 20px;">✅ Xác Nhận & Xuất File</h2>
+                
+                <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 15px;">📋 Thông Tin Sẽ Xuất:</h3>
+                    <p><strong>Họ Tên:</strong> <span id="previewFullName"></span></p>
+                    <p><strong>Email:</strong> <span id="previewEmail"></span></p>
+                    <p><strong>Số Điện Thoại:</strong> <span id="previewPhone"></span></p>
+                    <p><strong>Địa Chỉ:</strong> <span id="previewAddress"></span></p>
+                    <p><strong>Quốc Tịch:</strong> <span id="previewNationality"></span></p>
+                    <hr style="margin: 15px 0; border: none; border-top: 1px solid #ddd;">
+                    <p><strong>Tóm Tắt:</strong></p>
+                    <p id="previewSummary" style="color: #666; font-size: 0.95em;"></p>
+                </div>
+
+                <div style="background: #e8f5e9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #4caf50;">
+                    <p style="color: #2e7d32;">✅ Các thông tin đã được kiểm tra và sẵn sàng xuất file Word</p>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="goToStep(2)">← Sửa Lại</button>
+                    <button class="btn btn-primary" onclick="exportToWord()">
+                        ⬇️ Xuất File Word
+                    </button>
+                </div>
+
+                <div class="loading" id="exportLoading">
+                    <div class="spinner"></div>
+                    <p>Đang tạo file Word...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // VARIABLES
+        // ==========================================
+        let uploadedFile = null;
+        let cvData = {
+            fullName: '',
+            email: '',
+            phone: '',
+            address: '',
+            nationality: '',
+            summary: '',
+            education: [],
+            skills: [],
+            experience: []
+        };
+
+        // ==========================================
+        // UPLOAD HANDLING
+        // ==========================================
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                selectFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectFile(e.target.files[0]);
+            }
+        });
+
+        function selectFile(file) {
+            uploadedFile = file;
+            const fileInfo = document.getElementById('fileSelectedInfo');
+            document.getElementById('fileName').textContent = file.name;
+            fileInfo.style.display = 'block';
+            uploadArea.style.display = 'none';
+        }
+
+        function resetUpload() {
+            uploadedFile = null;
+            fileInput.value = '';
+            document.getElementById('fileSelectedInfo').style.display = 'none';
+            uploadArea.style.display = 'block';
+        }
+
+        // ==========================================
+        // EXTRACT TEXT FROM FILE
+        // ==========================================
+        async function processCV() {
+            showLoading(true, 'Đang đọc file CV...');
+            
+            try {
+                let text = '';
+                
+                if (uploadedFile.type === 'application/pdf') {
+                    text = await extractTextFromPDF(uploadedFile);
+                } else if (uploadedFile.name.endsWith('.docx') || uploadedFile.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                    text = await extractTextFromDOCX(uploadedFile);
+                } else {
+                    throw new Error('Định dạng file không được hỗ trợ. Vui lòng upload PDF hoặc Word');
+                }
+
+                // Parse CV using Gemini
+                await parseWithGemini(text);
+                
+                goToStep(2);
+                showSuccess('✅ Đã đọc CV thành công! Sửa thông tin nếu cần.');
+            } catch (error) {
+                showError('❌ Lỗi: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Extract PDF
+        async function extractTextFromPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                text += pageText + '\n';
+            }
+            
+            return text;
+        }
+
+        // Extract DOCX
+        async function extractTextFromDOCX(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            return result.value;
+        }
+
+        // ==========================================
+        // PARSE WITH GEMINI AI
+        // ==========================================
+        async function parseWithGemini(cvText) {
+            // Get API Key from user (they can paste it)
+            const apiKey = prompt('🔑 Nhập Gemini API Key của bạn (lấy từ https://makersuite.google.com/app/apikey):\n\n(Nó sẽ không được lưu lại, chỉ dùng lần này)');
+            
+            if (!apiKey) {
+                throw new Error('API Key là bắt buộc');
+            }
+
+            const prompt = `Bạn là một trợ lý phân tích CV chuyên nghiệp. Hãy đọc CV dưới đây và trích xuất thông tin dưới dạng JSON.
+
+CV:
+${cvText}
+
+Hãy trả lời CHÍNH XÁC theo định dạng JSON này (không có text khác):
+{
+    "fullName": "Họ và tên",
+    "email": "email@example.com",
+    "phone": "0123456789",
+    "address": "Địa chỉ",
+    "nationality": "Quốc tịch",
+    "summary": "Tóm tắt kinh nghiệm",
+    "skills": ["kỹ năng 1", "kỹ năng 2"],
+    "education": [
+        {
+            "school": "Trường/Đại học",
+            "degree": "Bằng cấp",
+            "field": "Chuyên ngành",
+            "year": "2020"
+        }
+    ],
+    "experience": [
+        {
+            "company": "Công ty",
+            "position": "Vị trí",
+            "period": "2020-2022",
+            "description": "Mô tả công việc"
+        }
+    ]
+}`;
+
+            const response = await fetch('https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{
+                            text: prompt
+                        }]
+                    }],
+                    generationConfig: {
+                        temperature: 0.3,
+                        topK: 40,
+                        topP: 0.95,
+                        maxOutputTokens: 1024,
+                    },
+                    safetySettings: []
+                }),
+                headers: {
+                    'x-goog-api-key': apiKey,
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Gemini API Error: ' + response.statusText);
+            }
+
+            const data = await response.json();
+            
+            if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+                throw new Error('Gemini không trả lời. Thử lại hoặc sửa thủ công.');
+            }
+
+            const responseText = data.candidates[0].content.parts[0].text;
+            
+            // Extract JSON from response
+            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                throw new Error('Không thể phân tích phản hồi. Sửa thủ công.');
+            }
+
+            const parsed = JSON.parse(jsonMatch[0]);
+            
+            // Update cvData
+            cvData = {
+                fullName: parsed.fullName || '',
+                email: parsed.email || '',
+                phone: parsed.phone || '',
+                address: parsed.address || '',
+                nationality: parsed.nationality || '',
+                summary: parsed.summary || '',
+                education: parsed.education || [],
+                skills: parsed.skills || [],
+                experience: parsed.experience || []
+            };
+
+            // Populate form
+            populateForm();
+        }
+
+        // ==========================================
+        // FORM POPULATION & EDITING
+        // ==========================================
+        function populateForm() {
+            document.getElementById('fullName').value = cvData.fullName;
+            document.getElementById('email').value = cvData.email;
+            document.getElementById('phone').value = cvData.phone;
+            document.getElementById('address').value = cvData.address;
+            document.getElementById('nationality').value = cvData.nationality;
+            document.getElementById('summary').value = cvData.summary;
+            document.getElementById('technicalSkills').value = cvData.skills.join(', ');
+
+            // Education
+            const educationContainer = document.getElementById('educationContainer');
+            educationContainer.innerHTML = '';
+            cvData.education.forEach((edu, index) => {
+                educationContainer.innerHTML += `
+                    <div class="item-group">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Trường/Đại Học</label>
+                                <input type="text" value="${edu.school || ''}" onchange="cvData.education[${index}].school = this.value">
+                            </div>
+                            <div class="form-group">
+                                <label>Bằng Cấp</label>
+                                <input type="text" value="${edu.degree || ''}" onchange="cvData.education[${index}].degree = this.value">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Chuyên Ngành</label>
+                                <input type="text" value="${edu.field || ''}" onchange="cvData.education[${index}].field = this.value">
+                            </div>
+                            <div class="form-group">
+                                <label>Năm Tốt Nghiệp</label>
+                                <input type="text" value="${edu.year || ''}" onchange="cvData.education[${index}].year = this.value">
+                            </div>
+                        </div>
+                        <button class="remove-button" onclick="cvData.education.splice(${index}, 1); populateForm()">🗑️ Xóa</button>
+                    </div>
+                `;
+            });
+
+            // Experience
+            const experienceContainer = document.getElementById('experienceContainer');
+            experienceContainer.innerHTML = '';
+            cvData.experience.forEach((exp, index) => {
+                experienceContainer.innerHTML += `
+                    <div class="item-group">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Công Ty</label>
+                                <input type="text" value="${exp.company || ''}" onchange="cvData.experience[${index}].company = this.value">
+                            </div>
+                            <div class="form-group">
+                                <label>Vị Trí</label>
+                                <input type="text" value="${exp.position || ''}" onchange="cvData.experience[${index}].position = this.value">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Thời Gian (VD: 2020-2022)</label>
+                            <input type="text" value="${exp.period || ''}" onchange="cvData.experience[${index}].period = this.value">
+                        </div>
+                        <div class="form-group">
+                            <label>Mô Tả Công Việc</label>
+                            <textarea onchange="cvData.experience[${index}].description = this.value">${exp.description || ''}</textarea>
+                        </div>
+                        <button class="remove-button" onclick="cvData.experience.splice(${index}, 1); populateForm()">🗑️ Xóa</button>
+                    </div>
+                `;
+            });
+        }
+
+        function addEducation() {
+            cvData.education.push({
+                school: '',
+                degree: '',
+                field: '',
+                year: ''
+            });
+            populateForm();
+        }
+
+        function addExperience() {
+            cvData.experience.push({
+                company: '',
+                position: '',
+                period: '',
+                description: ''
+            });
+            populateForm();
+        }
+
+        // ==========================================
+        // STEP NAVIGATION
+        // ==========================================
+        function goToStep(stepNum) {
+            // Hide all steps
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            
+            // Show selected step
+            document.getElementById('step' + stepNum).classList.add('active');
+            
+            // Update progress
+            updateProgress(stepNum);
+            
+            // Update indicators
+            updateStepIndicators(stepNum);
+
+            // If step 3, populate preview
+            if (stepNum === 3) {
+                updateCVData();
+                populatePreview();
+            }
+        }
+
+        function updateProgress(stepNum) {
+            const fills = ['33%', '66%', '100%'];
+            document.getElementById('progressFill').style.width = fills[stepNum - 1];
+        }
+
+        function updateStepIndicators(stepNum) {
+            document.getElementById('step1Indicator').classList.remove('active', 'completed');
+            document.getElementById('step2Indicator').classList.remove('active', 'completed');
+            document.getElementById('step3Indicator').classList.remove('active', 'completed');
+
+            for (let i = 1; i < stepNum; i++) {
+                document.getElementById('step' + i + 'Indicator').classList.add('completed');
+            }
+            document.getElementById('step' + stepNum + 'Indicator').classList.add('active');
+        }
+
+        function updateCVData() {
+            cvData.fullName = document.getElementById('fullName').value;
+            cvData.email = document.getElementById('email').value;
+            cvData.phone = document.getElementById('phone').value;
+            cvData.address = document.getElementById('address').value;
+            cvData.nationality = document.getElementById('nationality').value;
+            cvData.summary = document.getElementById('summary').value;
+            cvData.skills = document.getElementById('technicalSkills').value.split(',').map(s => s.trim());
+        }
+
+        function populatePreview() {
+            document.getElementById('previewFullName').textContent = cvData.fullName || 'Chưa nhập';
+            document.getElementById('previewEmail').textContent = cvData.email || 'Chưa nhập';
+            document.getElementById('previewPhone').textContent = cvData.phone || 'Chưa nhập';
+            document.getElementById('previewAddress').textContent = cvData.address || 'Chưa nhập';
+            document.getElementById('previewNationality').textContent = cvData.nationality || 'Chưa nhập';
+            document.getElementById('previewSummary').textContent = cvData.summary || 'Chưa nhập';
+        }
+
+        // ==========================================
+        // EXPORT TO WORD
+        // ==========================================
+        async function exportToWord() {
+            showLoading(true, 'Đang tạo file Word...');
+
+            try {
+                // Create Word document
+                const { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun, AlignmentType, BorderStyle } = docx;
+
+                const doc = new Document({
+                    sections: [{
+                        children: [
+                            // Title
+                            new Paragraph({
+                                text: 'EMPLOYEE CURRICULUM VITAE',
+                                bold: true,
+                                fontSize: 28,
+                                alignment: AlignmentType.CENTER,
+                                spacing: { after: 200 }
+                            }),
+
+                            // Address
+                            new Paragraph({
+                                text: 'ADDRESS: 18th Fl. Handico Tower, Pham Hung St., Nam Tu Liem Dist., Hanoi',
+                                fontSize: 18,
+                                spacing: { after: 400 }
+                            }),
+
+                            // Executive Summary
+                            new Paragraph({
+                                text: 'EXECUTIVE SUMMARY',
+                                bold: true,
+                                fontSize: 20,
+                                spacing: { before: 200, after: 200 }
+                            }),
+                            new Paragraph({
+                                text: cvData.summary,
+                                fontSize: 18,
+                                spacing: { after: 400 }
+                            }),
+
+                            // Personal Info Table
+                            new Table({
+                                width: { size: 100, type: 'pct' },
+                                rows: [
+                                    new TableRow({
+                                        children: [
+                                            new TableCell({
+                                                columnSpan: 2,
+                                                children: [new Paragraph({
+                                                    text: 'PERSONAL INFORMATION',
+                                                    bold: true,
+                                                    alignment: AlignmentType.CENTER
+                                                })],
+                                                borders: getAllBorders()
+                                            })
+                                        ]
+                                    }),
+                                    new TableRow({
+                                        children: [
+                                            createTableCell('First name(s) / Surname(s)'),
+                                            createTableCell(cvData.fullName)
+                                        ]
+                                    }),
+                                    new TableRow({
+                                        children: [
+                                            createTableCell('Nationality'),
+                                            createTableCell(cvData.nationality)
+                                        ]
+                                    })
+                                ]
+                            }),
+
+                            new Paragraph({ text: '', spacing: { after: 400 } }),
+
+                            // Education Table
+                            new Table({
+                                width: { size: 100, type: 'pct' },
+                                rows: [
+                                    new TableRow({
+                                        children: [
+                                            new TableCell({
+                                                columnSpan: 2,
+                                                children: [new Paragraph({
+                                                    text: 'EDUCATION AND TECHNICAL COMPETENCIES',
+                                                    bold: true,
+                                                    alignment: AlignmentType.CENTER
+                                                })],
+                                                borders: getAllBorders()
+                                            })
+                                        ]
+                                    }),
+                                    new TableRow({
+                                        children: [
+                                            createTableCell('Technical skills\nand competencies'),
+                                            createTableCell(cvData.skills.join(', '))
+                                        ]
+                                    }),
+                                    new TableRow({
+                                        children: [
+                                            createTableCell('Education background'),
+                                            createTableCell(
+                                                cvData.education
+                                                    .map(e => `${e.degree} in ${e.field} from ${e.school} (${e.year})`)
+                                                    .join('\n\n')
+                                            )
+                                        ]
+                                    })
+                                ]
+                            }),
+
+                            new Paragraph({ text: '', spacing: { after: 400 } }),
+
+                            // Experience Section
+                            new Paragraph({
+                                text: 'WORKING EXPERIENCES',
+                                bold: true,
+                                fontSize: 20,
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 200, after: 200 }
+                            }),
+
+                            ...cvData.experience.flatMap(exp => [
+                                new Table({
+                                    width: { size: 100, type: 'pct' },
+                                    rows: [
+                                        new TableRow({
+                                            children: [
+                                                createTableCell('Period'),
+                                                createTableCell(exp.period)
+                                            ]
+                                        }),
+                                        new TableRow({
+                                            children: [
+                                                createTableCell('Project'),
+                                                createTableCell(exp.company)
+                                            ]
+                                        }),
+                                        new TableRow({
+                                            children: [
+                                                createTableCell('Project description'),
+                                                createTableCell(exp.description)
+                                            ]
+                                        }),
+                                        new TableRow({
+                                            children: [
+                                                createTableCell('Position'),
+                                                createTableCell(exp.position)
+                                            ]
+                                        })
+                                    ]
+                                }),
+                                new Paragraph({ text: '', spacing: { after: 200 } })
+                            ])
+                        ]
+                    }]
+                });
+
+                // Generate and save
+                const blob = await Packer.toBlob(doc);
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${cvData.fullName || 'CV'}.docx`;
+                link.click();
+                URL.revokeObjectURL(url);
+
+                showSuccess('✅ File Word đã tải xuống thành công!');
+            } catch (error) {
+                showError('❌ Lỗi khi tạo file: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function createTableCell(text) {
+            return new TableCell({
+                children: [new Paragraph({ text: text || '' })],
+                borders: getAllBorders()
+            });
+        }
+
+        function getAllBorders() {
+            return {
+                top: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                left: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                right: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                insideHorizontal: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                insideVertical: { style: BorderStyle.SINGLE, size: 6, color: '000000' }
+            };
+        }
+
+        // ==========================================
+        // UI HELPERS
+        // ==========================================
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+            setTimeout(() => errorEl.classList.remove('show'), 5000);
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('successMessage');
+            successEl.textContent = message;
+            successEl.classList.add('show');
+            setTimeout(() => successEl.classList.remove('show'), 5000);
+        }
+
+        function showLoading(show, message = 'Đang xử lý...') {
+            const loading = document.getElementById('exportLoading');
+            if (show) {
+                loading.querySelector('p').textContent = message;
+                loading.classList.add('show');
+            } else {
+                loading.classList.remove('show');
+            }
+        }
+    </script>
+
+    <!-- PDF.js setup -->
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+</body>
+</html>
